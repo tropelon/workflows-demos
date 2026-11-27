@@ -1,38 +1,33 @@
+name: Send Email via Brevo
 
-# Copyright 2022 Google LLC
-#
-# Licensed under the Apache License, Version 2.0 (the "License");
-# you may not use this file except in compliance with the License.
-# You may obtain a copy of the License at
-#
-#     http://www.apache.org/licenses/LICENSE-2.0
-#
-# Unless required by applicable law or agreed to in writing, software
-# distributed under the License is distributed on an "AS IS" BASIS,
-# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-# See the License for the specific language governing permissions and
-# limitations under the License.
+on:
+  workflow_dispatch: # ম্যানুয়ালি বা ডিসপ্যাচ দিয়ে চালানোর জন্য
+  schedule:
+    - cron: '0 3 * * *' # প্রতিদিন UTC 03:00 (বাংলাদেশ সময় সকাল 9:00)
 
-- retrieve_api_key:
-    assign:
-        - SENDGRID_API_KEY: "YOUR_SENDGRID_API_KEY"
-- send_email:
-    call: http.post
-    args:
-        url: https://api.sendgrid.com/v3/mail/send
-        headers:
-            Content-Type: "application/json"
-            Authorization: ${"Bearer " + SENDGRID_API_KEY}
-        body:
-            personalizations:
-                - to:
-                    - email: to@example.com
-            from:
-                email: from@example.com
-            subject: Sending an email from Workflows
-            content:
-                - type: text/plain
-                  value: Here's the body of my email
-    result: email_result
-- return_result:
-    return: ${email_result.body}
+jobs:
+  send-email:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Send email using Brevo API
+        env:
+          BREVO_API_KEY: ${{ secrets.BREVO_API_KEY }}
+        run: |
+          curl -sS -X POST "https://api.brevo.com/v3/smtp/email" \
+            -H "accept: application/json" \
+            -H "api-key: $BREVO_API_KEY" \
+            -H "content-type: application/json" \
+            -d '{
+              "sender": {
+                "name": "Your Name",
+                "email": "your-verified-sender@example.com"
+              },
+              "to": [
+                {
+                  "email": "recipient@example.com",
+                  "name": "Recipient Name"
+                }
+              ],
+              "subject": "GitHub Actions Test Email",
+              "htmlContent": "<p>Hello! This email was sent via GitHub Actions and Brevo.</p>"
+            }'
